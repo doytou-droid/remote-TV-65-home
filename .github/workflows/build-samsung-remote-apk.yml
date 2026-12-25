@@ -1,18 +1,15 @@
-﻿name: Build Samsung UA65U8000F Remote APK (Xiaomi 14T IR)
+﻿name: Build TV65 Remote APK
 
 on:
   push:
     branches: [ "main", "master" ]
   workflow_dispatch:
 
-permissions:
-  contents: write
-
 jobs:
   build-apk:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Repository
+      - name: Checkout Code
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
@@ -21,45 +18,42 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Accept Android SDK Licenses
+      - name: Generate Release Keystore for Xiaomi HyperOS Compatibility
+        working-directory: ./android-ir-apk/app
         run: |
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+          rm -f release-key.jks
+          keytool -genkeypair -v \
+            -keystore release-key.jks \
+            -alias tv65key \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass androidrelease \
+            -keypass androidrelease \
+            -dname "CN=TV65Remote, OU=HomeApp, O=HomeApp, L=TH, ST=TH, C=TH"
 
-      - name: Setup Gradle
+      - name: Sync Web UI to Android Assets
+        run: |
+          mkdir -p android-ir-apk/app/src/main/assets
+          cp public/index.html android-ir-apk/app/src/main/assets/index.html
+
+      - name: Setup Gradle and Build Signed Release APK
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.5'
 
-      - name: Ensure Web UI is Synced to Android Assets
-        run: |
-          mkdir -p android-ir-apk/app/src/main/assets
-          if [ -f "public/index.html" ]; then
-            cp public/index.html android-ir-apk/app/src/main/assets/index.html
-          elif [ -f "index.html" ]; then
-            cp index.html android-ir-apk/app/src/main/assets/index.html
-          fi
-
-      - name: Build Debug Signed APK
+      - name: Compile Release Signed APK
         working-directory: ./android-ir-apk
-        run: gradle assembleDebug --no-daemon --stacktrace
+        run: gradle assembleRelease --no-daemon --stacktrace
 
-      - name: Prepare APK File
+      - name: Copy Final Signed APK
         run: |
-          cp android-ir-apk/app/build/outputs/apk/debug/app-debug.apk Samsung-UA65U8000F-Remote.apk
+          cp android-ir-apk/app/build/outputs/apk/release/app-release.apk TV65-Smart-Remote-Signed.apk
 
-      - name: Upload APK to Actions Artifacts
+      - name: Upload Signed APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Samsung-UA65U8000F-Xiaomi14T-Remote-APK
-          path: Samsung-UA65U8000F-Remote.apk
+          name: TV65-Smart-Remote-APK
+          path: TV65-Smart-Remote-Signed.apk
+          if-no-files-found: error
           overwrite: true
-
-      - name: Publish Direct Download APK to GitHub Releases
-        continue-on-error: true
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v1.0-latest
-          name: "Samsung 65 UA65U8000F Remote APK (สำหรับ Xiaomi 14T)"
-          body: "ไฟล์ติดตั้งแอปรีโมททีวี Samsung 65 นิ้ว รุ่น UA65U8000FKXXT รองรับการยิงอินฟราเรด (IR 38kHz) จากหัวเครื่อง Xiaomi 14T + โหมดชี้เมาส์ LG Air Mouse + แป้นพิมพ์ไทย-อังกฤษ"
-          files: Samsung-UA65U8000F-Remote.apk
-          prerelease: false

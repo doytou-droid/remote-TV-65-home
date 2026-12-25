@@ -8,21 +8,33 @@ android {
 
     defaultConfig {
         applicationId "com.dew.samsung65remote"
-        minSdk 24
+        minSdk 26
         targetSdk 34
-        versionCode 1
-        versionName "1.0-UA65U8000F"
+        versionCode 2
+        versionName "2.0"
+    }
+
+    signingConfigs {
+        releaseConfig {
+            storeFile file("release-key.jks")
+            storePassword "androidrelease"
+            keyAlias "tv65key"
+            keyPassword "androidrelease"
+            v1SigningEnabled true
+            v2SigningEnabled true
+        }
     }
 
     buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.releaseConfig
+        }
         debug {
             minifyEnabled false
         }
-        release {
-            minifyEnabled false
-            signingConfig signingConfigs.debug
-        }
     }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
