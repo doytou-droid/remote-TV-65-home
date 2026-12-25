@@ -1,9 +1,10 @@
-﻿.firebase/
+.firebase/
 node_modules/
-android-ir-apk/.gradle/
-android-ir-apk/build/
-android-ir-apk/app/build/
+.gradle/
+build/
+app/build/
 *.apk
+*.jks
 *.log
 .DS_Store
 Thumbs.db

@@ -1,4 +1,4 @@
-﻿package com.dew.samsung65remote;
+package com.dew.samsung65remote;
 
 import android.app.Activity;
 import android.content.Context;

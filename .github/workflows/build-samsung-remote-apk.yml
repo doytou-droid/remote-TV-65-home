@@ -1,4 +1,4 @@
-﻿name: Build TV65 Remote APK
+name: Build TV65 Remote APK
 
 on:
   push:
@@ -13,47 +13,25 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Generate Release Keystore for Xiaomi HyperOS Compatibility
-        working-directory: ./android-ir-apk/app
+      - name: Prepare Android SDK and Build APK
         run: |
-          rm -f release-key.jks
-          keytool -genkeypair -v \
-            -keystore release-key.jks \
-            -alias tv65key \
-            -keyalg RSA \
-            -keysize 2048 \
-            -validity 10000 \
-            -storepass androidrelease \
-            -keypass androidrelease \
-            -dname "CN=TV65Remote, OU=HomeApp, O=HomeApp, L=TH, ST=TH, C=TH"
-
-      - name: Sync Web UI to Android Assets
-        run: |
+          yes | ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager --licenses || true
+          ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager "platforms;android-34" "build-tools;34.0.0"
           mkdir -p android-ir-apk/app/src/main/assets
           cp public/index.html android-ir-apk/app/src/main/assets/index.html
+          cd android-ir-apk
+          gradle assembleDebug --no-daemon --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk ../TV65-Smart-Remote.apk
 
-      - name: Setup Gradle and Build Signed Release APK
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.5'
-
-      - name: Compile Release Signed APK
-        working-directory: ./android-ir-apk
-        run: gradle assembleRelease --no-daemon --stacktrace
-
-      - name: Copy Final Signed APK
-        run: |
-          cp android-ir-apk/app/build/outputs/apk/release/app-release.apk TV65-Smart-Remote-Signed.apk
-
-      - name: Upload Signed APK Artifact
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: TV65-Smart-Remote-APK
-          path: TV65-Smart-Remote-Signed.apk
+          path: TV65-Smart-Remote.apk
           if-no-files-found: error
           overwrite: true
