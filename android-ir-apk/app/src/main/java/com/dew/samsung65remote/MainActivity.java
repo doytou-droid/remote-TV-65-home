@@ -41,7 +41,7 @@ public class MainActivity extends Activity {
         public void transmit(int carrierFrequency, String patternCsv) {
             if (irManager == null || !irManager.hasIrEmitter()) return;
             try {
-                String[] parts = patternCsv.split(",");
+                String[] parts = patternCsv.replace("[", "").replace("]", "").split(",");
                 int[] pattern = new int[parts.length];
                 for (int i = 0; i < parts.length; i++) {
                     pattern[i] = Integer.parseInt(parts[i].trim());

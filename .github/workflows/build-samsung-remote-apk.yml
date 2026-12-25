@@ -21,21 +21,29 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
+      - name: Accept Android SDK Licenses
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v3
+        uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.5'
 
-      - name: Sync Latest Web UI to Android Assets
+      - name: Ensure Web UI is Synced to Android Assets
         run: |
           mkdir -p android-ir-apk/app/src/main/assets
-          cp public/index.html android-ir-apk/app/src/main/assets/index.html
+          if [ -f "public/index.html" ]; then
+            cp public/index.html android-ir-apk/app/src/main/assets/index.html
+          elif [ -f "index.html" ]; then
+            cp index.html android-ir-apk/app/src/main/assets/index.html
+          fi
 
       - name: Build Debug Signed APK
         working-directory: ./android-ir-apk
-        run: gradle assembleDebug
+        run: gradle assembleDebug --no-daemon --stacktrace
 
-      - name: Rename APK for Easy Download
+      - name: Prepare APK File
         run: |
           cp android-ir-apk/app/build/outputs/apk/debug/app-debug.apk Samsung-UA65U8000F-Remote.apk
 
@@ -44,8 +52,10 @@ jobs:
         with:
           name: Samsung-UA65U8000F-Xiaomi14T-Remote-APK
           path: Samsung-UA65U8000F-Remote.apk
+          overwrite: true
 
       - name: Publish Direct Download APK to GitHub Releases
+        continue-on-error: true
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0-latest
