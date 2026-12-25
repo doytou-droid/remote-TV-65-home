@@ -1,0 +1,10 @@
+﻿{
+  "name": "Samsung 65 UA65U8000F Smart Remote",
+  "short_name": "TV65 Remote",
+  "description": "รีโมททีวี Samsung 65 นิ้ว รุ่น UA65U8000FKXXT สำหรับ Xiaomi 14T (IR 38kHz + LG Air Mouse + แป้นพิมพ์ไทย/อังกฤษ)",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "background_color": "#090d16",
+  "theme_color": "#090d16",
+  "orientation": "portrait"
+}

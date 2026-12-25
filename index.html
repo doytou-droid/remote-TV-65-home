@@ -1,0 +1,709 @@
+﻿<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Samsung 65" UA65U8000F Remote & Magic Air Mouse</title>
+  <link rel="manifest" href="manifest.json" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      font-family: 'Prompt', sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background: radial-gradient(circle at top, #1e293b 0%, #090d16 100%);
+      touch-action: manipulation;
+    }
+    .remote-chassis {
+      background: linear-gradient(145deg, #22252a 0%, #16181d 55%, #101216 100%);
+      box-shadow:
+        0 25px 50px -12px rgba(0, 0, 0, 0.85),
+        inset 0 1px 1px rgba(255, 255, 255, 0.12),
+        inset 0 -2px 6px rgba(0, 0, 0, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .remote-btn {
+      background: linear-gradient(180deg, #2b2f36 0%, #1d2026 100%);
+      box-shadow:
+        0 3px 6px rgba(0, 0, 0, 0.6),
+        inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      transition: all 0.08s ease;
+    }
+    .remote-btn:active, .remote-btn.active-press {
+      transform: translateY(2px) scale(0.96);
+      background: linear-gradient(180deg, #181b20 0%, #23272e 100%);
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.8);
+    }
+    .dpad-ring {
+      background: conic-gradient(from 45deg, #252830, #1c1f26, #252830, #1c1f26, #252830);
+      box-shadow:
+        0 8px 18px rgba(0, 0, 0, 0.75),
+        inset 0 1px 2px rgba(255, 255, 255, 0.12),
+        inset 0 -2px 5px rgba(0, 0, 0, 0.7);
+      border: 2px solid #2e323b;
+    }
+    .dpad-center {
+      background: radial-gradient(circle at 30% 30%, #2f343d, #181a20);
+      box-shadow:
+        0 4px 10px rgba(0, 0, 0, 0.7),
+        inset 0 1px 1px rgba(255, 255, 255, 0.15);
+    }
+    .rocker-pill {
+      background: linear-gradient(180deg, #2a2e36 0%, #1a1d23 50%, #2a2e36 100%);
+      box-shadow:
+        0 6px 12px rgba(0, 0, 0, 0.65),
+        inset 0 1px 1px rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .diamond-grid {
+      display: grid;
+      grid-template-areas:
+        ". top ."
+        "left . right"
+        ". bottom .";
+      grid-template-columns: 1fr 18px 1fr;
+      grid-template-rows: auto auto auto;
+      gap: 6px;
+      align-items: center;
+      justify-items: center;
+    }
+    .ir-led-glow {
+      box-shadow: 0 0 14px #ef4444, 0 0 28px #ef4444;
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-100 flex flex-col items-center justify-start py-3 px-2">
+
+  <!-- แถบสถานะบนสุด: รุ่น UA65U8000FKXXT & สลับโหมด -->
+  <div class="w-full max-w-[390px] bg-slate-900/90 border border-slate-700/70 rounded-2xl p-2.5 mb-3 shadow-lg backdrop-blur-md">
+    <div class="flex items-center justify-between gap-2 mb-2">
+      <div class="flex items-center gap-2">
+        <span id="irBlasterLed" class="w-3 h-3 rounded-full bg-red-900 transition-all duration-75" title="ไฟสถานะ IR / คำสั่ง"></span>
+        <div>
+          <div class="text-xs font-semibold text-white flex items-center gap-1.5">
+            <span>Samsung UA65U8000F</span>
+            <span id="connBadge" class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">IR 38kHz</span>
+          </div>
+          <div id="lastSignalText" class="text-[10px] text-slate-400">Xiaomi 14T • พร้อมยิงสัญญาณ</div>
+        </div>
+      </div>
+      <button onclick="toggleModal('settingsModal')" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs flex items-center gap-1 text-sky-300">
+        <span>📡 ตั้งค่า TV IP</span>
+      </button>
+    </div>
+
+    <!-- ปุ่มสลับโหมดพิเศษ 3 โหมด -->
+    <div class="grid grid-cols-3 gap-1.5 bg-slate-950/70 p-1 rounded-xl border border-slate-800">
+      <button id="tabBtnRemote" onclick="switchMode('remote')" class="py-1.5 rounded-lg text-xs font-medium bg-sky-600 text-white shadow">
+        🎛️ รีโมทแท้
+      </button>
+      <button id="tabBtnAirMouse" onclick="switchMode('airmouse')" class="py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white">
+        🪄 ชี้เมาส์ LG / ทัช
+      </button>
+      <button id="tabBtnKeyboard" onclick="switchMode('keyboard')" class="py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white">
+        ⌨️ พิมพ์ ไทย-EN
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- โหมดที่ 1: ตัวรีโมทของแท้ Samsung SolarCell Remote (BN59-01432A / TM2360E) -->
+  <!-- ========================================================================= -->
+  <div id="viewRemote" class="w-full max-w-[275px] remote-chassis rounded-[44px] px-6 py-7 flex flex-col items-center relative">
+
+    <!-- 1. แถวบนสุด: ปุ่ม Power (ซ้ายบน) + รูไมโครโฟนตรงกลาง -->
+    <div class="w-full flex items-center justify-between mb-5">
+      <button onclick="sendCommand('KEY_POWER')" class="remote-btn w-11 h-11 rounded-full flex items-center justify-center text-red-500 hover:text-red-400" title="Power เปิด/ปิดทีวี">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v9m5.657-5.657a8 8 0 11-11.314 0" />
+        </svg>
+      </button>
+      <div class="w-2 h-2 rounded-full bg-black shadow-inner border border-slate-700/60" title="Microphone Hole"></div>
+      <div class="w-11 h-11 flex items-center justify-center">
+        <span class="text-[9px] text-slate-500 tracking-widest uppercase">U8000F</span>
+      </div>
+    </div>
+
+    <!-- 2. แถวที่สอง: ปุ่ม 123/Settings/4 สี (ซ้าย) และ ปุ่ม Voice Mic (ขวา) -->
+    <div class="w-full flex items-center justify-between mb-6 px-1">
+      <button onclick="toggleModal('numColorModal')" class="remote-btn w-11 h-11 rounded-full flex flex-col items-center justify-center text-slate-200" title="ตัวเลข 123 / ตั้งค่า / ปุ่ม 4 สี">
+        <span class="text-[9px] font-bold leading-none tracking-tighter mb-0.5">⚙️ 123</span>
+        <div class="flex gap-0.5 mt-0.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-green-500"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-yellow-400"></span>
+          <span class="w-1.5 h-1.5 rounded-full bg-blue-500"></span>
+        </div>
+      </button>
+
+      <button onclick="triggerVoiceInput()" class="remote-btn w-11 h-11 rounded-full flex items-center justify-center text-slate-200" title="สั่งงานด้วยเสียง / พิมพ์ด้วยเสียง">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2m7 9v4m-4 0h8" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- 3. โซนควบคุมหลัก: วงแหวน D-Pad วงกลม + ปุ่ม OK ตรงกลาง -->
+    <div class="relative w-48 h-48 rounded-full dpad-ring flex items-center justify-center mb-6">
+      <button onclick="sendCommand('KEY_UP')" class="absolute top-1.5 left-1/2 -translate-x-1/2 w-16 h-12 rounded-t-full flex items-start justify-center pt-2.5 text-slate-300 active:text-sky-400" title="เลื่อนขึ้น">
+        <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+      </button>
+      <button onclick="sendCommand('KEY_DOWN')" class="absolute bottom-1.5 left-1/2 -translate-x-1/2 w-16 h-12 rounded-b-full flex items-end justify-center pb-2.5 text-slate-300 active:text-sky-400" title="เลื่อนลง">
+        <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+      </button>
+      <button onclick="sendCommand('KEY_LEFT')" class="absolute left-1.5 top-1/2 -translate-y-1/2 w-12 h-16 rounded-l-full flex items-center justify-start pl-2.5 text-slate-300 active:text-sky-400" title="เลื่อนซ้าย">
+        <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+      </button>
+      <button onclick="sendCommand('KEY_RIGHT')" class="absolute right-1.5 top-1/2 -translate-y-1/2 w-12 h-16 rounded-r-full flex items-center justify-end pr-2.5 text-slate-300 active:text-sky-400" title="เลื่อนขวา">
+        <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+      </button>
+      <button onclick="sendCommand('KEY_ENTER')" class="w-24 h-24 rounded-full dpad-center remote-btn flex items-center justify-center text-xs font-semibold text-slate-300 tracking-wider" title="ตกลง (OK)">
+        OK
+      </button>
+    </div>
+
+    <!-- 4. แถวปุ่มนำทาง: Back (ซ้าย), Home (กลาง), Play/Pause (ขวา) -->
+    <div class="w-full flex items-center justify-between mb-6 px-1">
+      <button onclick="sendCommand('KEY_RETURN')" class="remote-btn w-11 h-11 rounded-full flex items-center justify-center text-slate-200" title="ย้อนกลับ (Back)">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 14l-4-4 4-4" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 10h11a4 4 0 110 8h-1" />
+        </svg>
+      </button>
+
+      <button onclick="sendCommand('KEY_HOME')" class="remote-btn w-11 h-11 rounded-full flex items-center justify-center text-slate-200" title="หน้าแรก (Smart Hub)">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9.5z" />
+        </svg>
+      </button>
+
+      <button onclick="sendCommand('KEY_PLAY')" class="remote-btn w-11 h-11 rounded-full flex items-center justify-center text-slate-200" title="เล่น / หยุดชั่วคราว (Play/Pause)">
+        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M5 4l10 8-10 8V4zm12 0h2v16h-2V4z" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- 5. แถวปุ่มโยก: VOL (+ / Mute / -) ด้านซ้าย และ CH (Up / Guide / Down) ด้านขวา -->
+    <div class="w-full flex items-center justify-between mb-7 px-2">
+      <!-- VOL Rocker -->
+      <div class="rocker-pill w-12 h-32 rounded-3xl flex flex-col items-center justify-between py-2">
+        <button onclick="sendCommand('KEY_VOLUP')" class="w-full h-9 flex items-center justify-center text-lg font-bold text-slate-200 active:text-sky-400" title="เพิ่มเสียง (Vol +)">+</button>
+        <button onclick="sendCommand('KEY_MUTE')" class="w-9 h-8 rounded-lg bg-slate-800/80 hover:bg-slate-700/80 flex flex-col items-center justify-center text-[10px] font-semibold text-slate-300 border border-slate-700/60" title="กดลงเพื่อปิดเสียง (Mute)">
+          <span>VOL</span>
+          <span class="text-[8px] text-slate-400">MUTE</span>
+        </button>
+        <button onclick="sendCommand('KEY_VOLDOWN')" class="w-full h-9 flex items-center justify-center text-lg font-bold text-slate-200 active:text-sky-400" title="ลดเสียง (Vol -)">−</button>
+      </div>
+
+      <!-- ปุ่มกลางเสริม: สลับ Source / เรียกใช้ Air Mouse ด่วน -->
+      <div class="flex flex-col items-center gap-2">
+        <button onclick="sendCommand('KEY_SOURCE')" class="remote-btn px-2.5 py-1.5 rounded-full text-[10px] text-slate-300" title="เลือกสัญญาณภาพ HDMI / Source">
+          🔌 Source
+        </button>
+        <button onclick="switchMode('airmouse')" class="remote-btn px-2.5 py-1.5 rounded-full text-[10px] text-sky-300 border border-sky-500/30" title="สลับเป็นโหมดชี้เมาส์แบบ LG">
+          🪄 ชี้เมาส์
+        </button>
+      </div>
+
+      <!-- CH Rocker -->
+      <div class="rocker-pill w-12 h-32 rounded-3xl flex flex-col items-center justify-between py-2">
+        <button onclick="sendCommand('KEY_CHUP')" class="w-full h-9 flex items-center justify-center text-slate-200 active:text-sky-400" title="ช่องถัดไป (CH Up)">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+        </button>
+        <button onclick="sendCommand('KEY_GUIDE')" class="w-9 h-8 rounded-lg bg-slate-800/80 hover:bg-slate-700/80 flex flex-col items-center justify-center text-[10px] font-semibold text-slate-300 border border-slate-700/60" title="กดลงเพื่อเปิดผังรายการ (Guide)">
+          <span>CH</span>
+          <span class="text-[8px] text-slate-400">GUIDE</span>
+        </button>
+        <button onclick="sendCommand('KEY_CHDOWN')" class="w-full h-9 flex items-center justify-center text-slate-200 active:text-sky-400" title="ช่องก่อนหน้า (CH Down)">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- 6. โซนปุ่มลัดสี่เหลี่ยมขนมเปียกปูน (Diamond Hotkeys): TV Plus, Netflix, Prime Video, YouTube -->
+    <div class="w-full diamond-grid mb-5">
+      <button style="grid-area: top;" onclick="launchApp('tvplus')" class="remote-btn w-24 h-8 rounded-full bg-white text-black font-bold text-[10px] flex flex-col items-center justify-center leading-tight shadow">
+        <span>Samsung</span>
+        <span class="text-[8px] font-extrabold">TV Plus</span>
+      </button>
+
+      <button style="grid-area: left;" onclick="launchApp('netflix')" class="remote-btn w-24 h-8 rounded-full bg-white text-red-600 font-extrabold text-[11px] tracking-wider flex items-center justify-center shadow">
+        NETFLIX
+      </button>
+
+      <button style="grid-area: right;" onclick="launchApp('prime')" class="remote-btn w-24 h-8 rounded-full bg-white text-sky-700 font-bold text-[10px] flex items-center justify-center shadow">
+        prime video
+      </button>
+
+      <button style="grid-area: bottom;" onclick="launchApp('youtube')" class="remote-btn w-24 h-8 rounded-full bg-white text-slate-900 font-bold text-[10px] flex items-center justify-center gap-1 shadow">
+        <span class="w-3 h-2.5 bg-red-600 text-white rounded-[3px] flex items-center justify-center text-[7px]">▶</span>
+        <span>YouTube</span>
+      </button>
+    </div>
+
+    <div class="mt-2 mb-1 text-xs font-bold tracking-[0.28em] text-slate-400/80">
+      SAMSUNG
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- โหมดที่ 2: โหมดรีโมทชี้แทนเมาส์แบบ LG Magic Remote (Gyro Air Mouse) + ทัชเพด -->
+  <!-- ========================================================================= -->
+  <div id="viewAirMouse" class="hidden w-full max-w-[390px] bg-slate-900/95 border border-slate-700 rounded-3xl p-4 flex flex-col gap-3 shadow-2xl">
+    <div class="flex items-center justify-between">
+      <div>
+        <h2 class="text-sm font-bold text-white flex items-center gap-1.5">
+          <span>🪄 โหมด LG Magic Air Mouse & ทัชเพด</span>
+        </h2>
+        <p class="text-[11px] text-slate-400">ขยับ/เอียงเครื่อง Xiaomi 14T เพื่อชี้เมาส์ หรือลากนิ้วบนพื้นที่ทัชเพด</p>
+      </div>
+      <button id="btnToggleGyro" onclick="toggleGyroAirMouse()" class="px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold shadow flex items-center gap-1">
+        <span>🎯 เปิดชี้เมาส์ (Gyro)</span>
+      </button>
+    </div>
+
+    <div id="touchpadSurface" class="relative w-full h-64 rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 border-2 border-slate-700/80 overflow-hidden flex items-center justify-center cursor-crosshair">
+      <div class="text-center pointer-events-none opacity-35">
+        <div class="text-xs font-semibold text-slate-300">พื้นที่ทัชเพด & จอจำลอง LG Magic Pointer</div>
+        <div class="text-[10px] text-slate-400 mt-1">แตะ 1 ครั้ง = คลิกตกลง (OK) • ลากนิ้ว = เลื่อนเคอร์เซอร์/ทิศทาง</div>
+      </div>
+
+      <div id="magicCursor" class="w-6 h-6 rounded-full bg-pink-500/80 border-2 border-white shadow-[0_0_15px_#ec4899] pointer-events-none absolute transition-transform duration-75" style="left: 50%; top: 50%; transform: translate(-50%, -50%);"></div>
+    </div>
+
+    <div class="grid grid-cols-3 gap-2">
+      <button onclick="sendCommand('KEY_ENTER')" class="remote-btn py-3 rounded-xl text-xs font-semibold text-white">
+        🖱️ คลิกซ้าย (OK)
+      </button>
+      <div class="flex flex-col gap-1">
+        <button onclick="sendCommand('KEY_UP')" class="remote-btn py-1.5 rounded-lg text-[11px] text-sky-300">🔼 เลื่อนขึ้น (Scroll Up)</button>
+        <button onclick="sendCommand('KEY_DOWN')" class="remote-btn py-1.5 rounded-lg text-[11px] text-sky-300">🔽 เลื่อนลง (Scroll Down)</button>
+      </div>
+      <button onclick="sendCommand('KEY_RETURN')" class="remote-btn py-3 rounded-xl text-xs font-semibold text-amber-300">
+        ↩️ คลิกขวา (Back)
+      </button>
+    </div>
+
+    <div class="flex items-center justify-between bg-slate-950/70 px-3 py-2 rounded-xl border border-slate-800 text-xs">
+      <span class="text-slate-400">ความไวการชี้เมาส์ (Sensitivity):</span>
+      <input id="gyroSensitivity" type="range" min="1" max="10" value="6" class="w-32 accent-pink-500" />
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- โหมดที่ 3: แป้นพิมพ์ ไทย - อังกฤษ ส่งข้อความเข้าทีวี Samsung -->
+  <!-- ========================================================================= -->
+  <div id="viewKeyboard" class="hidden w-full max-w-[390px] bg-slate-900/95 border border-slate-700 rounded-3xl p-4 flex flex-col gap-3 shadow-2xl">
+    <div>
+      <h2 class="text-sm font-bold text-white">⌨️ แป้นพิมพ์ ไทย - อังกฤษ (UA65U8000F)</h2>
+      <p class="text-[11px] text-slate-400">ใช้แป้นพิมพ์ของ Xiaomi 14T พิมพ์ภาษาไทยหรืออังกฤษ (หรือพิมพ์ด้วยเสียง) แล้วกดส่งเข้าช่องค้นหาบนทีวีได้ทันที</p>
+    </div>
+
+    <div class="flex gap-2">
+      <input id="tvTextInput" type="text" placeholder="พิมพ์คำค้นหาภาษาไทย หรือ English ที่นี่..."
+        class="flex-1 bg-slate-950 border border-slate-700 focus:border-sky-500 rounded-xl px-3 py-2.5 text-sm text-white outline-none" />
+      <button onclick="sendTextToTV()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow">
+        ส่งเข้าทีวี
+      </button>
+    </div>
+
+    <div class="grid grid-cols-3 gap-2">
+      <button onclick="sendCommand('KEY_ENTER')" class="remote-btn py-2 rounded-xl text-xs text-sky-300">🔍 กดค้นหา (Enter)</button>
+      <button onclick="sendCommand('KEY_BACKSPACE')" class="remote-btn py-2 rounded-xl text-xs text-rose-300">⌫ ลบตัวอักษร</button>
+      <button onclick="clearTVInput()" class="remote-btn py-2 rounded-xl text-xs text-slate-300">🗑️ ล้างข้อความ</button>
+    </div>
+
+    <div class="border-t border-slate-800 pt-2">
+      <div class="text-[11px] text-slate-400 mb-1.5">คำค้นหาด่วน (กดเพื่อส่งเข้าทีวีทันที):</div>
+      <div class="flex flex-wrap gap-1.5">
+        <button onclick="quickSendText('ข่าวสดวันนี้')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px]">ข่าวสดวันนี้</button>
+        <button onclick="quickSendText('เพลงฮิต 2026')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px]">เพลงฮิต 2026</button>
+        <button onclick="quickSendText('ซีรีส์พากย์ไทย')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px]">ซีรีส์พากย์ไทย</button>
+        <button onclick="quickSendText('4K HDR Demo')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px]">4K HDR Demo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- Modal: ปุ่ม 123 ตัวเลข / ตั้งค่า / ปุ่มสี 4 สี -->
+  <!-- ========================================================================= -->
+  <div id="numColorModal" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+    <div class="w-full max-w-[320px] bg-slate-900 border border-slate-700 rounded-3xl p-4 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-sm font-bold text-white">⚙️ แป้นตัวเลข 123 & ปุ่ม 4 สี</h3>
+        <button onclick="toggleModal('numColorModal')" class="text-slate-400 hover:text-white text-sm px-2">✕</button>
+      </div>
+
+      <div class="grid grid-cols-4 gap-2 mb-3">
+        <button onclick="sendCommand('KEY_RED')" class="py-2 rounded-xl bg-red-600 text-white text-xs font-bold shadow">A แดง</button>
+        <button onclick="sendCommand('KEY_GREEN')" class="py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold shadow">B เขียว</button>
+        <button onclick="sendCommand('KEY_YELLOW')" class="py-2 rounded-xl bg-amber-400 text-black text-xs font-bold shadow">C เหลือง</button>
+        <button onclick="sendCommand('KEY_BLUE')" class="py-2 rounded-xl bg-blue-600 text-white text-xs font-bold shadow">D น้ำเงิน</button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 mb-3">
+        <button onclick="sendCommand('KEY_1')" class="remote-btn py-2.5 rounded-xl text-sm font-bold">1</button>
+        <button onclick="sendCommand('KEY_2')" class="remote-btn py-2.5 rounded-xl text-sm font-bold">2</button>
+        <button onclick="sendCommand('KEY_3')" class="remote-btn py-2.5 rounded-xl text-sm font-bold">3</button>
+        <button onclick="sendCommand('KEY_4')" class="remote-btn py-2.5 rounded-xl text-sm font-bold">4</button>
+        <button onclick="sendCommand('KEY_5')" class="remote-btn py-2.5 rounded-xl text-sm font-bold">5</button>
+        <button onclick="sendCommand('KEY_6')" class="remote-btn py-2.5 rounded-xl text-sm font-bold">6</button>
+        <button onclick="sendCommand('KEY_7')" class="remote-btn py-2.5 rounded-xl text-sm font-bold">7</button>
+        <button onclick="sendCommand('KEY_8')" class="remote-btn py-2.5 rounded-xl text-sm font-bold">8</button>
+        <button onclick="sendCommand('KEY_9')" class="remote-btn py-2.5 rounded-xl text-sm font-bold">9</button>
+        <button onclick="sendCommand('KEY_MENU')" class="remote-btn py-2.5 rounded-xl text-xs text-sky-300">⚙️ ตั้งค่า</button>
+        <button onclick="sendCommand('KEY_0')" class="remote-btn py-2.5 rounded-xl text-sm font-bold">0</button>
+        <button onclick="sendCommand('KEY_INFO')" class="remote-btn py-2.5 rounded-xl text-xs text-amber-300">ℹ️ ข้อมูล</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- Modal: ตั้งค่า IP ทีวี Samsung UA65U8000FKXXT & ตรวจสอบชิป IR -->
+  <!-- ========================================================================= -->
+  <div id="settingsModal" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+    <div class="w-full max-w-[360px] bg-slate-900 border border-slate-700 rounded-3xl p-4 shadow-2xl">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-sm font-bold text-white">📡 ตั้งค่าทีวี Samsung UA65U8000F</h3>
+        <button onclick="toggleModal('settingsModal')" class="text-slate-400 hover:text-white text-sm px-2">✕</button>
+      </div>
+
+      <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-2.5 mb-3 text-[11px] text-slate-300 space-y-1">
+        <div><span class="text-slate-500">Model:</span> <strong class="text-sky-300">UA65U8000FKXXT</strong> (65" Crystal UHD)</div>
+        <div><span class="text-slate-500">S/N:</span> 0Y6J3NGYC02461R • <span class="text-slate-500">Mfg:</span> 12.2025</div>
+        <div><span class="text-slate-500">สถานะชิป IR บน Xiaomi 14T:</span> <strong id="irHardwareStatus" class="text-amber-300">กำลังตรวจสอบ...</strong></div>
+      </div>
+
+      <label class="block text-xs text-slate-400 mb-1">หมายเลข IP ของทีวี (สำหรับโหมด Wi-Fi คีย์บอร์ด & เมาส์):</label>
+      <input id="tvIpInput" type="text" placeholder="เช่น 192.168.1.50"
+        class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white mb-3 outline-none focus:border-sky-500" />
+
+      <div class="flex gap-2 mb-2">
+        <button onclick="connectSamsungWiFi()" class="flex-1 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold">
+          🔗 บันทึกและเชื่อมต่อทีวี
+        </button>
+        <button onclick="toggleModal('settingsModal')" class="px-4 py-2.5 rounded-xl bg-slate-800 text-slate-300 text-xs">
+          ปิด
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. ตารางรหัสอินฟราเรดสำหรับ SAMSUNG UA65U8000FKXXT (NECx2 38kHz, 0x0707)
+    // =========================================================================
+    const SAMSUNG_IR_HEX = {
+      KEY_POWER:     0xE0E040BF,
+      KEY_SOURCE:    0xE0E0807F,
+      KEY_UP:        0xE0E006F9,
+      KEY_DOWN:      0xE0E08679,
+      KEY_LEFT:      0xE0E0A659,
+      KEY_RIGHT:     0xE0E046B9,
+      KEY_ENTER:     0xE0E016E9,
+      KEY_RETURN:    0xE0E01AE5,
+      KEY_HOME:      0xE0E09E61,
+      KEY_PLAY:      0xE0E0E21D,
+      KEY_VOLUP:     0xE0E0E01F,
+      KEY_VOLDOWN:   0xE0E0D02F,
+      KEY_MUTE:      0xE0E0F00F,
+      KEY_CHUP:      0xE0E048B7,
+      KEY_CHDOWN:    0xE0E008F7,
+      KEY_GUIDE:     0xE0E0F20D,
+      KEY_MENU:      0xE0E058A7,
+      KEY_INFO:      0xE0E0F807,
+      KEY_RED:       0xE0E036C9,
+      KEY_GREEN:     0xE0E028D7,
+      KEY_YELLOW:    0xE0E0A857,
+      KEY_BLUE:      0xE0E06897,
+      KEY_0:         0xE0E08877,
+      KEY_1:         0xE0E020DF,
+      KEY_2:         0xE0E0A05F,
+      KEY_3:         0xE0E0609F,
+      KEY_4:         0xE0E010EF,
+      KEY_5:         0xE0E0906F,
+      KEY_6:         0xE0E050AF,
+      KEY_7:         0xE0E030CF,
+      KEY_8:         0xE0E0B04F,
+      KEY_9:         0xE0E0708F,
+      KEY_BACKSPACE: 0xE0E01AE5
+    };
+
+    function buildSamsungIrPattern(hexCode) {
+      const pattern = [4500, 4500];
+      for (let i = 31; i >= 0; i--) {
+        const bit = (hexCode >>> i) & 1;
+        pattern.push(560);
+        pattern.push(bit ? 1690 : 560);
+      }
+      pattern.push(560, 45000);
+      return pattern;
+    }
+
+    // ตรวจสอบสถานะชิป IR ของ Xiaomi 14T เมื่อเปิดแอป
+    window.addEventListener('DOMContentLoaded', () => {
+      const statusEl = document.getElementById('irHardwareStatus');
+      const badgeEl  = document.getElementById('connBadge');
+      if (window.AndroidIR && typeof window.AndroidIR.hasIrEmitter === 'function') {
+        const hasIr = window.AndroidIR.hasIrEmitter();
+        statusEl.textContent = hasIr ? 'พร้อมใช้งาน (Xiaomi 14T Native IR Active)' : 'ไม่พบชิป IR';
+        statusEl.className   = hasIr ? 'text-emerald-400' : 'text-rose-400';
+        if (hasIr) badgeEl.textContent = 'Native IR 38kHz Ready';
+      } else {
+        statusEl.textContent = 'โหมดเว็บ PWA (ใช้ APK เพื่อยิงแสง IR ตรง)';
+      }
+    });
+
+    let tvSocket = null;
+    let tvIp = localStorage.getItem('SAMSUNG_65_TV_IP') || '';
+    let tvToken = localStorage.getItem('SAMSUNG_65_TV_TOKEN') || '';
+
+    if (tvIp) {
+      document.getElementById('tvIpInput').value = tvIp;
+      setTimeout(connectSamsungWiFi, 400);
+    }
+
+    function flashLed(label) {
+      const led = document.getElementById('irBlasterLed');
+      const txt = document.getElementById('lastSignalText');
+      led.classList.remove('bg-red-900');
+      led.classList.add('bg-red-500', 'ir-led-glow');
+      txt.textContent = label;
+      if (navigator.vibrate) navigator.vibrate(25);
+      setTimeout(() => {
+        led.classList.add('bg-red-900');
+        led.classList.remove('bg-red-500', 'ir-led-glow');
+      }, 140);
+    }
+
+    function sendCommand(keyName) {
+      const hex = SAMSUNG_IR_HEX[keyName] || SAMSUNG_IR_HEX.KEY_ENTER;
+      const pattern = buildSamsungIrPattern(hex);
+
+      let irSent = false;
+      if (window.AndroidIR && typeof window.AndroidIR.transmit === 'function') {
+        window.AndroidIR.transmit(38000, pattern.join(','));
+        irSent = true;
+      }
+
+      let wifiSent = false;
+      if (tvSocket && tvSocket.readyState === WebSocket.OPEN) {
+        tvSocket.send(JSON.stringify({
+          method: 'ms.remote.control',
+          params: {
+            Cmd: 'Click',
+            DataOfCmd: keyName,
+            Option: 'false',
+            TypeOfRemote: 'SendRemoteKey'
+          }
+        }));
+        wifiSent = true;
+      }
+
+      const modeTag = wifiSent ? 'Wi-Fi + IR' : (irSent ? 'Xiaomi 14T IR 38kHz' : 'IR Ready');
+      flashLed(`ส่งคำสั่ง ${keyName} (${modeTag})`);
+    }
+
+    function launchApp(appName) {
+      const appMap = {
+        tvplus:  { key: 'KEY_HOME', appId: 'org.tizen.tvplus', label: 'Samsung TV Plus' },
+        netflix: { key: 'KEY_HOME', appId: '3201907018807',    label: 'NETFLIX' },
+        prime:   { key: 'KEY_HOME', appId: '3201910019365',    label: 'Prime Video' },
+        youtube: { key: 'KEY_HOME', appId: '111299001912',     label: 'YouTube' }
+      };
+      const target = appMap[appName];
+      if (!target) return;
+
+      if (tvIp) {
+        fetch(`http://${tvIp}:8001/api/v2/applications/${target.appId}`, { method: 'POST' }).catch(() => {});
+      }
+      sendCommand(target.key);
+      flashLed(`เปิดแอป ${target.label}`);
+    }
+
+    function connectSamsungWiFi() {
+      const inputVal = document.getElementById('tvIpInput').value.trim();
+      if (!inputVal) return;
+      tvIp = inputVal;
+      localStorage.setItem('SAMSUNG_65_TV_IP', tvIp);
+
+      const appNameBase64 = btoa('Xiaomi14T_UA65U8000F');
+      const tokenParam = tvToken ? `&token=${tvToken}` : '';
+      const wsUrl = `wss://${tvIp}:8002/api/v2/channels/samsung.remote.control?name=${appNameBase64}${tokenParam}`;
+
+      try {
+        if (tvSocket) tvSocket.close();
+        tvSocket = new WebSocket(wsUrl);
+        tvSocket.onopen = () => {
+          document.getElementById('connBadge').textContent = 'Wi-Fi + IR Online';
+          document.getElementById('connBadge').className = 'text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+          flashLed(`เชื่อมต่อ UA65U8000F (${tvIp}) สำเร็จ`);
+        };
+        tvSocket.onmessage = (evt) => {
+          try {
+            const data = JSON.parse(evt.data);
+            if (data.data && data.data.token) {
+              tvToken = data.data.token;
+              localStorage.setItem('SAMSUNG_65_TV_TOKEN', tvToken);
+            }
+          } catch (e) {}
+        };
+      } catch (err) {
+        flashLed('บันทึก IP แล้ว (รอทีวีตอบรับ)');
+      }
+      document.getElementById('settingsModal').classList.add('hidden');
+    }
+
+    function sendTextToTV() {
+      const text = document.getElementById('tvTextInput').value;
+      if (!text) return;
+      const base64Text = btoa(unescape(encodeURIComponent(text)));
+
+      if (tvSocket && tvSocket.readyState === WebSocket.OPEN) {
+        tvSocket.send(JSON.stringify({
+          method: 'ms.remote.control',
+          params: {
+            Cmd: base64Text,
+            DataOfCmd: 'base64',
+            TypeOfRemote: 'SendInputString'
+          }
+        }));
+        flashLed(`ส่งข้อความ "${text}" เข้าทีวีแล้ว`);
+      } else {
+        flashLed(`กรุณาตั้งค่า TV IP เพื่อส่งข้อความ "${text}" ผ่าน Wi-Fi`);
+      }
+    }
+
+    function quickSendText(txt) {
+      document.getElementById('tvTextInput').value = txt;
+      sendTextToTV();
+    }
+
+    function clearTVInput() {
+      document.getElementById('tvTextInput').value = '';
+    }
+
+    function triggerVoiceInput() {
+      switchMode('keyboard');
+      document.getElementById('tvTextInput').focus();
+      flashLed('แตะไมค์บนคีย์บอร์ด Xiaomi 14T เพื่อพูดภาษาไทย/อังกฤษ');
+    }
+
+    let gyroEnabled = false;
+    let cursorX = 50;
+    let cursorY = 50;
+    let lastGyroStepTime = 0;
+
+    function updateMagicCursor() {
+      const cursor = document.getElementById('magicCursor');
+      cursor.style.left = `${cursorX}%`;
+      cursor.style.top = `${cursorY}%`;
+    }
+
+    function toggleGyroAirMouse() {
+      const btn = document.getElementById('btnToggleGyro');
+      if (!gyroEnabled) {
+        if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+          DeviceOrientationEvent.requestPermission().then(state => {
+            if (state === 'granted') activateGyro(btn);
+          });
+        } else {
+          activateGyro(btn);
+        }
+      } else {
+        gyroEnabled = false;
+        window.removeEventListener('deviceorientation', handleGyroOrientation);
+        btn.textContent = '🎯 เปิดชี้เมาส์ (Gyro)';
+        btn.className = 'px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold shadow flex items-center gap-1';
+        flashLed('ปิดโหมด Gyro Air Mouse');
+      }
+    }
+
+    function activateGyro(btn) {
+      gyroEnabled = true;
+      window.addEventListener('deviceorientation', handleGyroOrientation);
+      btn.textContent = '🟢 กำลังชี้เมาส์ (แตะเพื่อปิด)';
+      btn.className = 'px-3 py-1.5 rounded-xl bg-pink-600 text-white text-xs font-semibold shadow flex items-center gap-1';
+      flashLed('เปิดโหมดชี้เมาส์ LG Magic Pointer แล้ว');
+    }
+
+    function handleGyroOrientation(event) {
+      if (!gyroEnabled) return;
+      const sens = Number(document.getElementById('gyroSensitivity').value || 6);
+      const gamma = event.gamma || 0;
+      const beta  = event.beta  || 0;
+
+      cursorX = Math.max(8, Math.min(92, 50 + (gamma * (sens * 0.35))));
+      cursorY = Math.max(8, Math.min(92, 50 + ((beta - 35) * (sens * 0.35))));
+      updateMagicCursor();
+
+      const now = Date.now();
+      if (now - lastGyroStepTime > (950 - sens * 70)) {
+        if (gamma > 16)       { sendCommand('KEY_RIGHT'); lastGyroStepTime = now; }
+        else if (gamma < -16) { sendCommand('KEY_LEFT');  lastGyroStepTime = now; }
+        else if (beta < 18)   { sendCommand('KEY_UP');    lastGyroStepTime = now; }
+        else if (beta > 52)   { sendCommand('KEY_DOWN');  lastGyroStepTime = now; }
+      }
+    }
+
+    const pad = document.getElementById('touchpadSurface');
+    let touchStartX = 0, touchStartY = 0, moved = false;
+
+    pad.addEventListener('touchstart', (e) => {
+      const t = e.touches[0];
+      touchStartX = t.clientX;
+      touchStartY = t.clientY;
+      moved = false;
+    }, { passive: true });
+
+    pad.addEventListener('touchmove', (e) => {
+      const t = e.touches[0];
+      const dx = t.clientX - touchStartX;
+      const dy = t.clientY - touchStartY;
+      const rect = pad.getBoundingClientRect();
+
+      cursorX = Math.max(8, Math.min(92, ((t.clientX - rect.left) / rect.width) * 100));
+      cursorY = Math.max(8, Math.min(92, ((t.clientY - rect.top) / rect.height) * 100));
+      updateMagicCursor();
+
+      if (Math.abs(dx) > 42 || Math.abs(dy) > 42) {
+        moved = true;
+        if (Math.abs(dx) > Math.abs(dy)) {
+          sendCommand(dx > 0 ? 'KEY_RIGHT' : 'KEY_LEFT');
+        } else {
+          sendCommand(dy > 0 ? 'KEY_DOWN' : 'KEY_UP');
+        }
+        touchStartX = t.clientX;
+        touchStartY = t.clientY;
+      }
+    }, { passive: true });
+
+    pad.addEventListener('touchend', () => {
+      if (!moved) sendCommand('KEY_ENTER');
+    });
+
+    function switchMode(mode) {
+      document.getElementById('viewRemote').classList.toggle('hidden', mode !== 'remote');
+      document.getElementById('viewAirMouse').classList.toggle('hidden', mode !== 'airmouse');
+      document.getElementById('viewKeyboard').classList.toggle('hidden', mode !== 'keyboard');
+
+      const activeCls = 'py-1.5 rounded-lg text-xs font-medium bg-sky-600 text-white shadow';
+      const idleCls   = 'py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-white';
+      document.getElementById('tabBtnRemote').className   = mode === 'remote'   ? activeCls : idleCls;
+      document.getElementById('tabBtnAirMouse').className = mode === 'airmouse' ? activeCls : idleCls;
+      document.getElementById('tabBtnKeyboard').className = mode === 'keyboard' ? activeCls : idleCls;
+    }
+
+    function toggleModal(id) {
+      document.getElementById(id).classList.toggle('hidden');
+    }
+  </script>
+</body>
+</html>
